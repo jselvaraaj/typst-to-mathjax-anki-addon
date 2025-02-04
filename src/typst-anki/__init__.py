@@ -11,8 +11,9 @@ from functools import partial
 from pathlib import Path
 
 import re
-import sys 
+import sys
 import os
+import shutil
 import tempfile
 import json
 import base64
@@ -24,9 +25,17 @@ from .preamble_edit_dialog import PreambleEditDialog
 addon_path = os.path.dirname(__file__)
 sys.path.append(os.path.join(addon_path, "lib"))
 
-# FIXME: Workaround as I cannot get MacOS to find any kind of pandoc otherwise.
+# Set PYPANDOC_PANDOC to help pypandoc find the pandoc binary on macOS.
+# Anki doesn't inherit the user's shell PATH, so we check common locations as fallback.
 if platform == "darwin":
-    os.environ.setdefault("PYPANDOC_PANDOC", "/usr/local/bin/pandoc")
+    pandoc_path = shutil.which("pandoc")
+    if not pandoc_path:
+        for path in ["/opt/homebrew/bin/pandoc", "/usr/local/bin/pandoc"]:
+            if os.path.isfile(path):
+                pandoc_path = path
+                break
+    if pandoc_path:
+        os.environ.setdefault("PYPANDOC_PANDOC", pandoc_path)
 
 import typst
 import pypandoc
